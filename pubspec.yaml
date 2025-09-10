@@ -1,7 +1,7 @@
 name: bega_stripe_ui
-description: "A new Flutter package project."
+description: "A Flutter package providing reusable Stripe UI components with Supabase integration."
 version: 0.0.1
-homepage:
+homepage: https://github.com/yourusername/bega_stripe_ui
 
 environment:
   sdk: ^3.5.1
@@ -10,11 +10,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_stripe: ^10.1.1
+  supabase_flutter: ^2.3.4
+  flutter_riverpod: ^2.4.9
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  mockito: ^5.4.4
+  build_runner: ^2.4.7
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
