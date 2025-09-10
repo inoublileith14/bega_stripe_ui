@@ -1,125 +1,360 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bega_stripe_ui/bega_stripe_ui.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 
-void main() {
-  runApp(const MyApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  runApp(
+    const ProviderScope(
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Bega Stripe UI Demo',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const PaymentDemoPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class PaymentDemoPage extends ConsumerStatefulWidget {
+  const PaymentDemoPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  ConsumerState<PaymentDemoPage> createState() => _PaymentDemoPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
+  final _amountController = TextEditingController(text: '20.00');
+  final _currencyController = TextEditingController(text: 'usd');
+  CardDetails? _cardDetails;
+  String? _validationError;
+  String _paymentStatus = 'Ready to pay';
+  Color _statusColor = Colors.grey;
 
-  void _incrementCounter() {
+  @override
+  void initState() {
+    super.initState();
+    _initializeServices();
+  }
+
+  Future<void> _initializeServices() async {
+    try {
+      final stripeService = ref.read(stripeServiceProvider);
+      await stripeService.initialize(
+        publishableKey: 'pk_test_51234567890abcdef', // Replace with your publishable key
+        merchantIdentifier: 'merchant.bega.stripe.ui',
+      );
+      
+      final supabaseService = ref.read(supabaseServiceProvider);
+      await supabaseService.initialize(
+        url: 'https://your-project.supabase.co', // Replace with your Supabase URL
+        anonKey: 'your-anon-key', // Replace with your anon key
+      );
+      
+      setState(() {
+        _paymentStatus = 'Services initialized';
+        _statusColor = Colors.green;
+      });
+    } catch (e) {
+      setState(() {
+        _paymentStatus = 'Initialization failed: ${e.toString()}';
+        _statusColor = Colors.red;
+      });
+    }
+  }
+
+  void _onPaymentSuccess() {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _paymentStatus = 'Payment succeeded!';
+      _statusColor = Colors.green;
     });
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Payment completed successfully!'),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
+
+  void _onPaymentFailure(String error) {
+    setState(() {
+      _paymentStatus = 'Payment failed: $error';
+      _statusColor = Colors.red;
+    });
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Payment failed: $error'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  void _onRefund() {
+    setState(() {
+      _paymentStatus = 'Refund processed';
+      _statusColor = Colors.orange;
+    });
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Refund processed successfully!'),
+        backgroundColor: Colors.orange,
+      ),
+    );
+  }
+
+  void _onCancel() {
+    setState(() {
+      _paymentStatus = 'Payment canceled';
+      _statusColor = Colors.orange;
+    });
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Payment was canceled'),
+        backgroundColor: Colors.orange,
+      ),
+    );
+  }
+
+  double? get _amount {
+    try {
+      return double.parse(_amountController.text);
+    } catch (e) {
+      return null;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final isLoading = ref.watch(paymentLoadingProvider);
+    final paymentError = ref.watch(paymentErrorProvider);
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
+        title: const Text('Bega Stripe UI Demo'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text(
-              'You have pushed the button this many times:',
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Status Card
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Status',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8.0),
+                    Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: _statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        Expanded(
+                          child: Text(
+                            _paymentStatus,
+                            style: TextStyle(color: _statusColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (paymentError != null) ...[
+                      const SizedBox(height: 8.0),
+                      Text(
+                        'Error: $paymentError',
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
+            
+            const SizedBox(height: 24.0),
+            
+            // Payment Amount Input
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Payment Details',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16.0),
+            
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _amountController,
+                    decoration: const InputDecoration(
+                      labelText: 'Amount',
+                      border: OutlineInputBorder(),
+                      prefixText: '\$',
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 16.0),
+                Expanded(
+                  child: TextField(
+                    controller: _currencyController,
+                    decoration: const InputDecoration(
+                      labelText: 'Currency',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            
+            const SizedBox(height: 24.0),
+            
+            // Card Input
+            Text(
+              'Card Details',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16.0),
+            
+            BegaCardInput(
+              onCardChanged: (card) {
+                setState(() {
+                  _cardDetails = card;
+                });
+              },
+              onValidationChanged: (error) {
+                setState(() {
+                  _validationError = error;
+                });
+              },
+            ),
+            
+            const SizedBox(height: 24.0),
+            
+            // Payment Buttons
+            Text(
+              'Payment Options',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16.0),
+            
+            if (isLoading)
+              const Center(child: CircularProgressIndicator())
+            else
+              BegaPaymentButton(
+                amount: _amount,
+                currency: _currencyController.text.toLowerCase(),
+                enableApplePay: true,
+                enableGooglePay: true,
+                onPaymentSuccess: _onPaymentSuccess,
+                onPaymentFailure: _onPaymentFailure,
+                onRefund: _onRefund,
+                onCancel: _onCancel,
+                buttonText: 'Pay \$${_amountController.text}',
+              ),
+            
+            const SizedBox(height: 24.0),
+            
+            // Additional Actions
+            Text(
+              'Additional Actions',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16.0),
+            
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _onRefund,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Simulate Refund'),
+                  ),
+                ),
+                const SizedBox(width: 16.0),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _onCancel,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.grey,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Simulate Cancel'),
+                  ),
+                ),
+              ],
+            ),
+            
+            const SizedBox(height: 24.0),
+            
+            // Card Validation Info
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Card Validation',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8.0),
+                    Text('Complete: ${_cardDetails?.complete ?? false}'),
+                    Text('Valid Number: ${_cardDetails?.validNumber ?? false}'),
+                    Text('Valid Expiry: ${_cardDetails?.validExpiryDate ?? false}'),
+                    Text('Valid CVC: ${_cardDetails?.validCVC ?? false}'),
+                    if (_validationError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Text(
+                          'Error: $_validationError',
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
     );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _currencyController.dispose();
+    super.dispose();
   }
 }
