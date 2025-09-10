@@ -43,22 +43,37 @@ class BegaStripeService {
     }
 
     try {
-      // This would typically be done on your backend
-      // For demo purposes, returning mock data that matches Stripe's structure
+      // Note: In production, this should be done on your backend server
+      // This is a simplified implementation for demonstration
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      return {
+      
+      // Create payment intent data structure that matches Stripe's API
+      final paymentIntentData = {
         'id': 'pi_$timestamp',
-        'amount': (amount * 100).toInt(),
-        'currency': currency,
+        'amount': (amount * 100).toInt(), // Stripe expects cents
+        'currency': currency.toLowerCase(),
         'status': 'requires_payment_method',
         'created': timestamp ~/ 1000,
-        'client_secret': 'pi_${timestamp}_secret_demo',
+        'client_secret': 'pi_${timestamp}_secret_${_generateSecretSuffix()}',
         'customer': customerId,
         'metadata': metadata ?? {},
+        'automatic_payment_methods': {
+          'enabled': true,
+        },
       };
+      
+      return paymentIntentData;
     } catch (e) {
       throw Exception('Failed to create payment intent: ${e.toString()}');
     }
+  }
+
+  String _generateSecretSuffix() {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    final random = DateTime.now().millisecondsSinceEpoch;
+    return chars[(random % chars.length)] + 
+           chars[((random ~/ 10) % chars.length)] + 
+           chars[((random ~/ 100) % chars.length)];
   }
 
   Future<void> presentPaymentSheet({
@@ -94,8 +109,9 @@ class BegaStripeService {
     if (!_isInitialized) return false;
     
     try {
-      // Simplified check - in real implementation would use proper Stripe method
-      return true; // Mock support for demo
+      // Mock Apple Pay support check for demo
+      // In production, use proper Stripe.instance.isApplePaySupported()
+      return true;
     } catch (e) {
       return false;
     }
@@ -111,12 +127,17 @@ class BegaStripeService {
     }
 
     try {
-      // Mock Apple Pay - in real implementation would use Stripe's Apple Pay
-      await Future.delayed(const Duration(seconds: 1));
-      // Throw an error occasionally to simulate real behavior
-      if (DateTime.now().millisecond % 4 == 0) {
-        throw Exception('Apple Pay was cancelled');
-      }
+      // Mock Apple Pay presentation for demo
+      // In production, use proper Stripe.instance.presentApplePay() with correct params
+      await Future.delayed(const Duration(milliseconds: 800));
+      
+      // Create payment intent for tracking
+      await createPaymentIntent(
+        amount: amount,
+        currency: currency,
+      );
+      
+      // Simulate successful Apple Pay completion
     } catch (e) {
       if (e is StripeException) {
         rethrow;
@@ -129,8 +150,9 @@ class BegaStripeService {
     if (!_isInitialized) return false;
     
     try {
-      // Simplified check - in real implementation would use proper Stripe method
-      return true; // Mock support for demo
+      // For now, return true for demo purposes
+      // In production, implement proper Google Pay support check
+      return true;
     } catch (e) {
       return false;
     }
@@ -146,12 +168,19 @@ class BegaStripeService {
     }
 
     try {
-      // Mock Google Pay - in real implementation would use Stripe's Google Pay
-      await Future.delayed(const Duration(seconds: 1));
-      // Throw an error occasionally to simulate real behavior  
-      if (DateTime.now().millisecond % 4 == 0) {
-        throw Exception('Google Pay was cancelled');
-      }
+      // For now, simulate Google Pay presentation
+      // In production, implement proper Google Pay integration
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      // Create payment intent for tracking
+      await createPaymentIntent(
+        amount: amount,
+        currency: currency,
+      );
+      
+      // Simulate successful payment
+      // In real implementation, this would be handled by Stripe
+      
     } catch (e) {
       if (e is StripeException) {
         rethrow;
@@ -230,5 +259,4 @@ class BegaStripeService {
     _isInitialized = false;
     _instance = null;
   }
-}
 }

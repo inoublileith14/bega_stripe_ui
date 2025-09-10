@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../state/stripe_providers.dart';
+import '../services/bega_stripe_service.dart';
 
 class BegaPaymentButton extends ConsumerStatefulWidget {
   final VoidCallback? onPaymentSuccess;

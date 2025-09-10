@@ -35,9 +35,29 @@ class _BegaCardInputState extends ConsumerState<BegaCardInput> {
   void _validateCard(CardFieldInputDetails? card) {
     String? error;
     
-    if (card != null && card.complete) {
-      // Basic validation - in a real implementation you'd use proper Stripe validation
-      error = null; // Simplified for now
+    if (card == null) {
+      error = null; // No validation error when field is empty
+    } else if (!card.complete) {
+      // Check for specific field errors
+      final cardNumber = card.number ?? '';
+      final expiry = card.expiryDate ?? '';
+      final cvc = card.cvc ?? '';
+      
+      if (cardNumber.isNotEmpty && cardNumber.length < 13) {
+        error = 'Card number is too short';
+      } else if (expiry.isNotEmpty && expiry.length < 4) {
+        error = 'Expiry date is incomplete';
+      } else if (cvc.isNotEmpty && cvc.length < 3) {
+        error = 'CVC is too short';
+      } else if (cardNumber.isNotEmpty || expiry.isNotEmpty || cvc.isNotEmpty) {
+        error = 'Please complete all card details';
+      }
+    } else {
+      // Card is complete, check for additional validation
+      error = null;
+      
+      // In a real implementation, you could add more sophisticated validation
+      // such as Luhn algorithm check, expiry date validation, etc.
     }
     
     if (_validationError != error) {

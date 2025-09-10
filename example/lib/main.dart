@@ -1,16 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bega_stripe_ui/bega_stripe_ui.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  
-  runApp(
-    const ProviderScope(
-      child: MyApp(),
-    ),
-  );
+void main() {
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -29,52 +20,18 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class PaymentDemoPage extends ConsumerStatefulWidget {
+class PaymentDemoPage extends StatefulWidget {
   const PaymentDemoPage({super.key});
 
   @override
-  ConsumerState<PaymentDemoPage> createState() => _PaymentDemoPageState();
+  State<PaymentDemoPage> createState() => _PaymentDemoPageState();
 }
 
-class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
+class _PaymentDemoPageState extends State<PaymentDemoPage> {
   final _amountController = TextEditingController(text: '20.00');
   final _currencyController = TextEditingController(text: 'usd');
-  CardFieldInputDetails? _cardDetails;
-  String? _validationError;
   String _paymentStatus = 'Ready to pay';
   Color _statusColor = Colors.grey;
-
-  @override
-  void initState() {
-    super.initState();
-    _initializeServices();
-  }
-
-  Future<void> _initializeServices() async {
-    try {
-      final stripeService = ref.read(stripeServiceProvider);
-      await stripeService.initialize(
-        publishableKey: 'pk_test_51234567890abcdef', // Replace with your publishable key
-        merchantIdentifier: 'merchant.bega.stripe.ui',
-      );
-      
-      final supabaseService = ref.read(supabaseServiceProvider);
-      await supabaseService.initialize(
-        url: 'https://your-project.supabase.co', // Replace with your Supabase URL
-        anonKey: 'your-anon-key', // Replace with your anon key
-      );
-      
-      setState(() {
-        _paymentStatus = 'Services initialized';
-        _statusColor = Colors.green;
-      });
-    } catch (e) {
-      setState(() {
-        _paymentStatus = 'Initialization failed: ${e.toString()}';
-        _statusColor = Colors.red;
-      });
-    }
-  }
 
   void _onPaymentSuccess() {
     setState(() {
@@ -142,9 +99,6 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = ref.watch(paymentLoadingProvider);
-    final paymentError = ref.watch(paymentErrorProvider);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bega Stripe UI Demo'),
@@ -186,13 +140,6 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
                         ),
                       ],
                     ),
-                    if (paymentError != null) ...[
-                      const SizedBox(height: 8.0),
-                      Text(
-                        'Error: $paymentError',
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -236,24 +183,23 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
             
             const SizedBox(height: 24.0),
             
-            // Card Input
+            // Card Input Placeholder
             Text(
               'Card Details',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16.0),
             
-            BegaCardInput(
-              onCardChanged: (card) {
-                setState(() {
-                  _cardDetails = card;
-                });
-              },
-              onValidationChanged: (error) {
-                setState(() {
-                  _validationError = error;
-                });
-              },
+            Container(
+              padding: const EdgeInsets.all(16.0),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey),
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: const Text(
+                'Card input placeholder - BegaCardInput widget would go here',
+                style: TextStyle(color: Colors.grey),
+              ),
             ),
             
             const SizedBox(height: 24.0),
@@ -265,20 +211,98 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
             ),
             const SizedBox(height: 16.0),
             
-            if (isLoading)
-              const Center(child: CircularProgressIndicator())
-            else
-              BegaPaymentButton(
-                amount: _amount,
-                currency: _currencyController.text.toLowerCase(),
-                enableApplePay: true,
-                enableGooglePay: true,
-                onPaymentSuccess: _onPaymentSuccess,
-                onPaymentFailure: _onPaymentFailure,
-                onRefund: _onRefund,
-                onCancel: _onCancel,
-                buttonText: 'Pay \$${_amountController.text}',
-              ),
+            // Mock Payment Buttons
+            Column(
+              children: [
+                // Apple Pay Button
+                Container(
+                  width: double.infinity,
+                  height: 50.0,
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                  child: InkWell(
+                    onTap: _onPaymentSuccess,
+                    borderRadius: BorderRadius.circular(8.0),
+                    child: const Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.apple,
+                            color: Colors.white,
+                            size: 20.0,
+                          ),
+                          SizedBox(width: 8.0),
+                          Text(
+                            'Pay with Apple Pay',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16.0,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12.0),
+                
+                // Google Pay Button
+                Container(
+                  width: double.infinity,
+                  height: 50.0,
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                  child: InkWell(
+                    onTap: _onPaymentSuccess,
+                    borderRadius: BorderRadius.circular(8.0),
+                    child: const Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.payment,
+                            color: Colors.white,
+                            size: 20.0,
+                          ),
+                          SizedBox(width: 8.0),
+                          Text(
+                            'Pay with Google Pay',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16.0,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12.0),
+                
+                // Regular Payment Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 50.0,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (_amount != null) {
+                        _onPaymentSuccess();
+                      } else {
+                        _onPaymentFailure('Invalid amount');
+                      }
+                    },
+                    child: Text('Pay \$${_amountController.text}'),
+                  ),
+                ),
+              ],
+            ),
             
             const SizedBox(height: 24.0),
             
@@ -317,7 +341,7 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
             
             const SizedBox(height: 24.0),
             
-            // Card Validation Info
+            // Package Info
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -325,19 +349,17 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Card Validation',
+                      'Package Demo',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8.0),
-                    Text('Complete: ${_cardDetails?.complete ?? false}'),
-                    if (_validationError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          'Error: $_validationError',
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      ),
+                    const Text('This is a demo of the Bega Stripe UI package.'),
+                    const Text('In a real implementation, this would use:'),
+                    const Text('• BegaCardInput for secure card input'),
+                    const Text('• BegaPaymentButton for payment processing'),
+                    const Text('• Riverpod for state management'),
+                    const Text('• Stripe SDK for actual payments'),
+                    const Text('• Supabase for transaction logging'),
                   ],
                 ),
               ),
