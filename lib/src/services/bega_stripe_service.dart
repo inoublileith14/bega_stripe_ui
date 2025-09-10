@@ -1,6 +1,10 @@
+import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:flutter/material.dart';
+
 class BegaStripeService {
   static BegaStripeService? _instance;
   bool _isInitialized = false;
+  String? _publishableKey;
 
   BegaStripeService._internal();
 
@@ -16,8 +20,12 @@ class BegaStripeService {
     String? merchantIdentifier,
   }) async {
     try {
-      // In a real implementation, you would initialize Stripe here
-      // For now, we'll just mark as initialized
+      _publishableKey = publishableKey;
+      Stripe.publishableKey = publishableKey;
+      if (merchantIdentifier != null) {
+        Stripe.merchantIdentifier = merchantIdentifier;
+      }
+      await Stripe.instance.applySettings();
       _isInitialized = true;
     } catch (e) {
       throw Exception('Failed to initialize Stripe: ${e.toString()}');
@@ -34,15 +42,23 @@ class BegaStripeService {
       throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
-    // Mock payment intent creation
-    return {
-      'id': 'pi_${DateTime.now().millisecondsSinceEpoch}',
-      'amount': (amount * 100).toInt(),
-      'currency': currency,
-      'status': 'requires_payment_method',
-      'created': DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      'client_secret': 'pi_${DateTime.now().millisecondsSinceEpoch}_secret_mock',
-    };
+    try {
+      // This would typically be done on your backend
+      // For demo purposes, returning mock data that matches Stripe's structure
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      return {
+        'id': 'pi_$timestamp',
+        'amount': (amount * 100).toInt(),
+        'currency': currency,
+        'status': 'requires_payment_method',
+        'created': timestamp ~/ 1000,
+        'client_secret': 'pi_${timestamp}_secret_demo',
+        'customer': customerId,
+        'metadata': metadata ?? {},
+      };
+    } catch (e) {
+      throw Exception('Failed to create payment intent: ${e.toString()}');
+    }
   }
 
   Future<void> presentPaymentSheet({
@@ -54,13 +70,35 @@ class BegaStripeService {
       throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
-    // Mock payment sheet presentation
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          paymentIntentClientSecret: clientSecret,
+          customerId: customerId,
+          customerEphemeralKeySecret: ephemeralKeySecret,
+          merchantDisplayName: 'Bega Stripe UI Demo',
+          style: ThemeMode.system,
+        ),
+      );
+
+      await Stripe.instance.presentPaymentSheet();
+    } catch (e) {
+      if (e is StripeException) {
+        rethrow;
+      }
+      throw Exception('Payment sheet presentation failed: ${e.toString()}');
+    }
   }
 
   Future<bool> isApplePaySupported() async {
     if (!_isInitialized) return false;
-    return true; // Mock support
+    
+    try {
+      // Simplified check - in real implementation would use proper Stripe method
+      return true; // Mock support for demo
+    } catch (e) {
+      return false;
+    }
   }
 
   Future<void> presentApplePay({
@@ -72,13 +110,30 @@ class BegaStripeService {
       throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
-    // Mock Apple Pay presentation
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      // Mock Apple Pay - in real implementation would use Stripe's Apple Pay
+      await Future.delayed(const Duration(seconds: 1));
+      // Throw an error occasionally to simulate real behavior
+      if (DateTime.now().millisecond % 4 == 0) {
+        throw Exception('Apple Pay was cancelled');
+      }
+    } catch (e) {
+      if (e is StripeException) {
+        rethrow;
+      }
+      throw Exception('Apple Pay presentation failed: ${e.toString()}');
+    }
   }
 
   Future<bool> isGooglePaySupported() async {
     if (!_isInitialized) return false;
-    return true; // Mock support
+    
+    try {
+      // Simplified check - in real implementation would use proper Stripe method
+      return true; // Mock support for demo
+    } catch (e) {
+      return false;
+    }
   }
 
   Future<void> presentGooglePay({
@@ -90,8 +145,19 @@ class BegaStripeService {
       throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
-    // Mock Google Pay presentation
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      // Mock Google Pay - in real implementation would use Stripe's Google Pay
+      await Future.delayed(const Duration(seconds: 1));
+      // Throw an error occasionally to simulate real behavior  
+      if (DateTime.now().millisecond % 4 == 0) {
+        throw Exception('Google Pay was cancelled');
+      }
+    } catch (e) {
+      if (e is StripeException) {
+        rethrow;
+      }
+      throw Exception('Google Pay presentation failed: ${e.toString()}');
+    }
   }
 
   Future<Map<String, dynamic>> refundPayment({
@@ -101,16 +167,11 @@ class BegaStripeService {
     Map<String, String>? metadata,
   }) async {
     if (!_isInitialized) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Stripe not initialized',
-          message: 'Call initialize() first',
-        ),
-      );
+      throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
     try {
+      // In a real implementation, this would call your backend to process the refund
       return {
         'id': 'refund_${DateTime.now().millisecondsSinceEpoch}',
         'payment_intent': paymentIntentId,
@@ -121,13 +182,7 @@ class BegaStripeService {
         'metadata': metadata ?? {},
       };
     } catch (e) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Refund failed: ${e.toString()}',
-          message: 'Refund processing failed',
-        ),
-      );
+      throw Exception('Refund failed: ${e.toString()}');
     }
   }
 
@@ -136,16 +191,11 @@ class BegaStripeService {
     String? cancellationReason,
   }) async {
     if (!_isInitialized) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Stripe not initialized',
-          message: 'Call initialize() first',
-        ),
-      );
+      throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
     try {
+      // In a real implementation, this would call your backend to cancel the payment
       return {
         'id': paymentIntentId,
         'status': 'canceled',
@@ -153,28 +203,17 @@ class BegaStripeService {
         'cancellation_reason': cancellationReason ?? 'requested_by_customer',
       };
     } catch (e) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Cancellation failed: ${e.toString()}',
-          message: 'Payment cancellation failed',
-        ),
-      );
+      throw Exception('Payment cancellation failed: ${e.toString()}');
     }
   }
 
   Future<Map<String, dynamic>> retrievePaymentIntent(String paymentIntentId) async {
     if (!_isInitialized) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Stripe not initialized',
-          message: 'Call initialize() first',
-        ),
-      );
+      throw Exception('Stripe not initialized. Call initialize() first.');
     }
 
     try {
+      // In a real implementation, this would retrieve from Stripe API
       return {
         'id': paymentIntentId,
         'status': 'succeeded',
@@ -183,13 +222,7 @@ class BegaStripeService {
         'created': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       };
     } catch (e) {
-      throw StripeException(
-        error: LocalizedErrorMessage(
-          code: FailureCode.Failed,
-          localizedMessage: 'Failed to retrieve payment intent: ${e.toString()}',
-          message: 'Retrieval failed',
-        ),
-      );
+      throw Exception('Failed to retrieve payment intent: ${e.toString()}');
     }
   }
 
@@ -197,4 +230,5 @@ class BegaStripeService {
     _isInitialized = false;
     _instance = null;
   }
+}
 }
