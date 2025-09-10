@@ -1,20 +1,37 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+class Currency {
+  final String code;
+  final String name;
+  final String symbol;
+  final int decimalPlaces;
+  final bool isActive;
 
-part 'currency_model.freezed.dart';
-part 'currency_model.g.dart';
+  const Currency({
+    required this.code,
+    required this.name,
+    required this.symbol,
+    this.decimalPlaces = 2,
+    this.isActive = true,
+  });
 
-@freezed
-class Currency with _$Currency {
-  const factory Currency({
-    required String code,
-    required String name,
-    required String symbol,
-    @Default(2) int decimalPlaces,
-    @Default(true) bool isActive,
-  }) = _Currency;
+  factory Currency.fromJson(Map<String, dynamic> json) {
+    return Currency(
+      code: json['code'] as String,
+      name: json['name'] as String,
+      symbol: json['symbol'] as String,
+      decimalPlaces: json['decimal_places'] as int? ?? 2,
+      isActive: json['is_active'] as bool? ?? true,
+    );
+  }
 
-  factory Currency.fromJson(Map<String, dynamic> json) =>
-      _$CurrencyFromJson(json);
+  Map<String, dynamic> toJson() {
+    return {
+      'code': code,
+      'name': name,
+      'symbol': symbol,
+      'decimal_places': decimalPlaces,
+      'is_active': isActive,
+    };
+  }
 }
 
 class CurrencyHelper {

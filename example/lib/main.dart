@@ -39,7 +39,7 @@ class PaymentDemoPage extends ConsumerStatefulWidget {
 class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
   final _amountController = TextEditingController(text: '20.00');
   final _currencyController = TextEditingController(text: 'usd');
-  CardDetails? _cardDetails;
+  CardFieldInputDetails? _cardDetails;
   String? _validationError;
   String _paymentStatus = 'Ready to pay';
   Color _statusColor = Colors.grey;
@@ -330,9 +330,6 @@ class _PaymentDemoPageState extends ConsumerState<PaymentDemoPage> {
                     ),
                     const SizedBox(height: 8.0),
                     Text('Complete: ${_cardDetails?.complete ?? false}'),
-                    Text('Valid Number: ${_cardDetails?.validNumber ?? false}'),
-                    Text('Valid Expiry: ${_cardDetails?.validExpiryDate ?? false}'),
-                    Text('Valid CVC: ${_cardDetails?.validCVC ?? false}'),
                     if (_validationError != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),

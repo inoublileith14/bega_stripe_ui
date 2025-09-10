@@ -186,6 +186,7 @@ void main() {
 
       // Verify the widget renders without throwing
       expect(find.byType(BegaPaymentButton), findsOneWidget);
+      expect(find.text('Pay Now'), findsOneWidget);
     });
   });
 }
